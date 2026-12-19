@@ -1466,7 +1466,7 @@ window.addEventListener("hashchange", function(){ route(); var a=document.getEle
 
 /* Obox(캐비닛·신발건조기) 바로가기 — 온라인이면 같은 사이트의 cabinet/, 파일로 열었으면 온라인 주소 */
 var OBOX_URL = location.protocol==="file:" ? "https://mobydeeep.github.io/SmartJobCard/cabinet/" : "cabinet/";
-function openObox(){ var w = window.open(OBOX_URL, "obox"); if(!w) location.href = OBOX_URL; }
+function openObox(){ var a = document.createElement("a"); a.href = OBOX_URL; a.target = "_blank"; a.rel = "noopener"; document.body.appendChild(a); a.click(); a.remove(); } // noopener: Oscar 탭의 상태가 Obox로 넘어가지 않게(항상 이름 입력부터)
 function navBarHtml(active){
   var trashCount = (CARDS||[]).filter(function(c){return c.deleted;}).length;
   var alertN = todayAlertCount();
