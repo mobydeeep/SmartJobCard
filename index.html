@@ -3533,6 +3533,7 @@ function cloudInit(){
   }catch(e){ cloud.on = false; return; }
   cloudSetStatus("sync");
   cloud.auth.onAuthStateChanged(function(u){
+    if(u && u.isAnonymous) u = null; // 같은 사이트의 Obox(직원 이름 접속)가 만든 익명 로그인은 Oscar에서는 로그아웃 상태로 취급
     cloud.user = u || null;
     if(!u){
       cloud.role = "view"; cloud.isAdmin = false; cloudApplyRole(); cloudStop(); cloudSetStatus("sync");
