@@ -50,7 +50,7 @@ service cloud.firestore {
 
     // ===== Ocab 캐비닛 관리 (/cabinet/) — 아래 블록 전체를 맨 끝 "  }\n}" 바로 위에 붙여 넣으세요 =====
     // ADMIN_EMAIL@gmail.com 은 위 Oscar 규칙과 같은 본인 구글 계정으로 바꿉니다.
-    // 직원은 익명 로그인(이름만 입력) → 자기 이름으로 등록한 캐비닛만 읽고·고칠 수 있고, 다른 사람 이름은 읽을 수 없습니다.
+    // 직원은 익명 로그인(이름만 입력) → 자기 이름으로 등록한 칸만 고칠 수 있음. 사용 중 표시(cabTaken)에는 이름이 있어 "OOO님 사용 중" 안내에 쓰임.
     function cabAdmin() {
       return request.auth != null
         && request.auth.token.get('email_verified', false) == true
@@ -93,6 +93,23 @@ service cloud.firestore {
       allow update: if cabSeatOk() && (cabAdmin() || (cabUser() && resource.data.nameKey == cabMyKey()
         && request.resource.data.nameKey == cabMyKey()));
       allow delete: if cabAdmin() || (cabUser() && resource.data.nameKey == cabMyKey());
+    }
+    // 중복 신청(다른 사람이 쓰는 칸에 등록 요청): 본인이 만들고, 서무가 처리
+    match /cabConflicts/{id} {
+      allow read: if cabAdmin() || (cabUser() && resource.data.nameKey == cabMyKey());
+      allow create: if cabUser() && request.resource.data.nameKey == cabMyKey() && request.resource.data.status == 'open'
+        && request.resource.data.keys().hasOnly(['cab', 'mod', 'loc', 'owner', 'ownerKey', 'name', 'nameKey', 'team', 'memo', 'status', 'at'])
+        && request.resource.data.memo.size() <= 200;
+      allow update: if cabAdmin();
+      allow delete: if cabAdmin() || (cabUser() && resource.data.nameKey == cabMyKey() && resource.data.status == 'open');
+    }
+    // 입력·변경 기록: 추가만 가능(수정·삭제 불가), 서무만 읽기
+    match /cabLogs/{id} {
+      allow read: if cabAdmin();
+      allow create: if request.resource.data.keys().hasOnly(['cab', 'mod', 'loc', 'act', 'name', 'nameKey', 'team', 'prev', 'memo', 'by', 'at'])
+        && request.resource.data.memo.size() <= 300
+        && (cabAdmin() || (cabUser() && request.resource.data.by == 'self' && request.resource.data.nameKey == cabMyKey()));
+      allow update, delete: if false;
     }
   }
 }
