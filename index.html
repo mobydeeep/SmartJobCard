@@ -459,6 +459,7 @@ tr.sel-on{background:color-mix(in srgb,var(--accent) 9%,transparent)}
 /* ================= 모바일(폰) 화면: 앱처럼 보이는 레이아웃 ================= */
 .m-only{display:none}
 #tabbar{display:none}
+.obox-btn small{font-size:10.5px;font-weight:700;color:#2E9E5B;margin-left:2px}
 @media screen and (max-width:640px){
   .m-only{display:flex}
   html{-webkit-text-size-adjust:100%}
@@ -1411,6 +1412,7 @@ function openMoreSheet(){
   }
   ov.innerHTML = '<div class="log-panel more-panel"><h3>더보기</h3>'+
     item("new","➕","새 카드 만들기","")+
+    item("obox","🗄","보관함 관리 (Obox)","캐비닛·신발건조기 배치·사용자 ↗")+
     item("sync","🔄","동기화 · 백업", remind ? '⚠ 동기화가 필요합니다 (고친 카드 '+si.changed+'개)' : '다른 컴퓨터와 합치기, 백업·복원')+
     item("trash","🗑","휴지통", trashCount?(trashCount+'개 보관 중'):'삭제한 카드 복구')+
     item("export","📊","엑셀로 내보내기","업무카드 전체를 .xlsx로 저장")+
@@ -1425,6 +1427,7 @@ function openMoreSheet(){
       var id = b.getAttribute("data-more");
       closeMoreSheet();
       if(id==="new") location.hash = "card/new";
+      else if(id==="obox") openObox();
       else if(id==="trash") location.hash = "trash";
       else if(id==="sync") openBackupModal();
       else if(id==="export") askExport();
@@ -1461,6 +1464,9 @@ function route(){
 window.addEventListener("hashchange", function(){ route(); var a=document.getElementById("app"); if(a){ a.classList.remove("view-in"); void a.offsetWidth; a.classList.add("view-in"); } });
 
 
+/* Obox(캐비닛·신발건조기) 바로가기 — 온라인이면 같은 사이트의 cabinet/, 파일로 열었으면 온라인 주소 */
+var OBOX_URL = location.protocol==="file:" ? "https://mobydeeep.github.io/SmartJobCard/cabinet/" : "cabinet/";
+function openObox(){ var w = window.open(OBOX_URL, "obox"); if(!w) location.href = OBOX_URL; }
 function navBarHtml(active){
   var trashCount = (CARDS||[]).filter(function(c){return c.deleted;}).length;
   var alertN = todayAlertCount();
@@ -1468,6 +1474,7 @@ function navBarHtml(active){
     '<button type="button" class="btn'+(active==="toc"?" active":"")+'" data-goto="toc">업무카드 검색</button>'+
     '<button type="button" class="btn'+(active==="plan"?" active":"")+'" data-goto="plan">연간업무계획</button>'+
     '<button type="button" class="btn'+(active==="today"?" active":"")+'" data-goto="today" id="today-btn">📅 오늘 할 일'+(alertN?'<span class="nav-count">'+alertN+'</span>':'')+'</button>'+
+    '<button type="button" class="btn obox-btn" data-obox="1" title="캐비닛·신발건조기 배치와 사용자 관리 (새 창)">🗄 보관함 <small>Obox ↗</small></button>'+
     '<button type="button" class="btn btn-sm" id="help-btn" title="도움말">❓ 도움말</button>'+
     '<button type="button" class="btn btn-sm" id="backup-btn" title="백업 / 복원">💾 백업</button>'+
     '<button type="button" class="btn btn-sm" id="btn-export" title="업무카드 상세 내용 전체를 포함한 엑셀 파일(.xlsx)로 내보냅니다. 자동 필터가 켜진 상태로 저장됩니다.">📊 엑셀</button>'+
@@ -1489,6 +1496,7 @@ function wireNavBar(root){
     b.addEventListener("click", goHome);
     b.addEventListener("keydown", function(e){ if(e.key==="Enter" || e.key===" "){ e.preventDefault(); goHome(); } });
   });
+  (root||document).querySelectorAll("[data-obox]").forEach(function(b){ b.addEventListener("click", openObox); });
   (root||document).querySelectorAll("[data-goto]").forEach(function(b){
     b.addEventListener("click", function(){ location.hash = b.getAttribute("data-goto"); });
   });
