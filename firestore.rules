@@ -47,5 +47,52 @@ service cloud.firestore {
       allow create, update: if signedIn() && me() == email && request.resource.data.email == email;
       allow delete: if isAdmin() || (signedIn() && me() == email);
     }
+
+    // ===== Ocab 캐비닛 관리 (/cabinet/) — 아래 블록 전체를 맨 끝 "  }\n}" 바로 위에 붙여 넣으세요 =====
+    // ADMIN_EMAIL@gmail.com 은 위 Oscar 규칙과 같은 본인 구글 계정으로 바꿉니다.
+    // 직원은 익명 로그인(이름만 입력) → 자기 이름으로 등록한 캐비닛만 읽고·고칠 수 있고, 다른 사람 이름은 읽을 수 없습니다.
+    function cabAdmin() {
+      return request.auth != null
+        && request.auth.token.get('email_verified', false) == true
+        && (request.auth.token.email.lower() == 'ADMIN_EMAIL@gmail.com'
+            || exists(/databases/$(database)/documents/admins/$(request.auth.token.email.lower())));
+    }
+    function cabUser() { return request.auth != null; }
+    function cabMyKey() { return get(/databases/$(database)/documents/cabUsers/$(request.auth.uid)).data.nameKey; }
+    function cabSeatOk() {
+      let d = request.resource.data;
+      return d.keys().hasOnly(['name', 'nameKey', 'team', 'by', 'at'])
+        && d.name is string && d.name.size() > 0 && d.name.size() <= 30
+        && d.nameKey is string && d.nameKey.size() > 0 && d.nameKey.size() <= 30
+        && d.team is string && d.team.size() <= 40;
+    }
+    // 도면(이름 없음): 접속한 사람 읽기, 관리자만 쓰기
+    match /cabinet/{doc} {
+      allow read: if cabUser();
+      allow write: if cabAdmin() && request.resource.data.json.size() < 900000;
+    }
+    // 접속한 직원 이름(본인만)
+    match /cabUsers/{uid} {
+      allow read: if cabUser() && request.auth.uid == uid;
+      allow write: if cabUser() && request.auth.uid == uid
+        && request.resource.data.keys().hasOnly(['name', 'nameKey', 'at'])
+        && request.resource.data.nameKey is string && request.resource.data.nameKey.size() > 0 && request.resource.data.nameKey.size() <= 30;
+    }
+    // 사용 중 표시(이름 없음): 접속한 사람 읽기
+    match /cabTaken/{id} {
+      allow read: if cabUser();
+      allow create: if cabAdmin() || (cabUser() && getAfter(/databases/$(database)/documents/cabSeats/$(id)).data.nameKey == cabMyKey());
+      allow update: if cabAdmin();
+      allow delete: if cabAdmin() || (cabUser() && get(/databases/$(database)/documents/cabSeats/$(id)).data.nameKey == cabMyKey());
+    }
+    // 캐비닛 사용자(이름·조): 관리자 또는 같은 이름 본인만
+    match /cabSeats/{id} {
+      allow read: if cabAdmin() || (cabUser() && resource.data.nameKey == cabMyKey());
+      allow create: if cabSeatOk() && (cabAdmin() || (cabUser() && request.resource.data.nameKey == cabMyKey()
+        && !exists(/databases/$(database)/documents/cabTaken/$(id))));
+      allow update: if cabSeatOk() && (cabAdmin() || (cabUser() && resource.data.nameKey == cabMyKey()
+        && request.resource.data.nameKey == cabMyKey()));
+      allow delete: if cabAdmin() || (cabUser() && resource.data.nameKey == cabMyKey());
+    }
   }
 }
